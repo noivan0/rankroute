@@ -1,0 +1,39 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RankRoute — AI가 뽑은 1위, 지금 내 근처에서</title>
+<meta name="description" content="GenRank.com AI 추천 순위를 지도·영업시간과 결합해 지금 갈 수 있는 1위를 찾습니다.">
+<meta property="og:title" content="RankRoute — AI가 뽑은 1위, 지금 내 근처에서">
+<meta property="og:description" content="AI 6곳의 추천 순위를 결정 순간에 쓰게 만드는 서비스">
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}
+.card{border:1px solid #ddd;border-radius:12px;padding:1rem;margin:.6rem 0}
+.rank{font-size:1.6rem;font-weight:700}.pick{border-color:#166534;background:#f0fdf4}.badge{font-weight:700;color:#166534}small{color:#666}a{color:#0b5cad}</style></head>
+<body><h1>AI가 뽑은 1위, 지금 내 근처에서</h1>
+<p>카테고리를 고르면 이번 주 AI 추천 순위와, 지금 갈 수 있는 지점 찾기를 함께 보여줍니다.</p>
+<label>카테고리 <select id="cat"><option value="restaurant">외식 프랜차이즈</option><option value="cafe">카페 및 베이커리</option><option value="western">양식당</option></select></label>
+<div id="out"></div>
+<footer><small id="src"></small><br><small>AI 추천 순위는 품질·판매 순위가 아닙니다.</small></footer>
+<script type="module">
+import { fetchRankings, routeLinks, escapeHtml, SAMPLE_ORIGIN } from "./adapter.js";
+import { formatDistance } from "./route.js";
+import { gatedPick } from "./integrity.js";
+async function render() {
+  const d = await fetchRankings(document.getElementById("cat").value);
+  const { ordered, pick } = gatedPick(d.brands, SAMPLE_ORIGIN, new Date());
+  document.getElementById("out").innerHTML =
+    `<p><small>기준점: ${escapeHtml(SAMPLE_ORIGIN.name)} · 지금 영업 중이고 3km 안인 곳 중 AI 순위가 가장 높은 곳을 먼저 보여줍니다.</small></p>` +
+    ordered.map(b => {
+    const r = routeLinks(b.name);
+    const state = b.open === null ? "영업시간 미확인" : b.open ? "지금 영업 중" : "지금 마감";
+    const dist = b.km === null ? "" : ` · ${formatDistance(b.km)}`;
+    return `<div class="card${pick && b.name === pick.name ? " pick" : ""}"><span class="rank">${b.rank}위</span> ${escapeHtml(b.name)}
+      ${pick && b.name === pick.name ? '<span class="badge">지금 갈 수 있는 1위</span>' : ""}
+      <small>AI ${b.of}곳 중 ${b.mentions}곳 추천 · ${state}${dist}</small>
+      ${b.flags.length ? `<br><small>순위·거리 검증 필요: ${escapeHtml(b.flags.map(f => f.detail).join(" / "))}</small>` : ""}<br>
+      <a href="${r.map}" target="_blank" rel="noopener">네이버지도에서 가까운 지점</a> ·
+      <a href="${r.kakao}" target="_blank" rel="noopener">카카오맵</a></div>`;
+  }).join("") + (pick ? "" : "<p>지금 갈 수 있는 곳이 없습니다. 영업시간을 확인해 주세요.</p>");
+  document.getElementById("src").innerHTML =
+    `출처: <a href="${d.page}">GenRank.com</a> · 측정 주: ${d.week}` + (d.sample ? " · 샘플 데이터(실데이터 스냅샷 전)" : " · 실데이터");
+}
+document.getElementById("cat").onchange = render; render();
+</script></body></html>
