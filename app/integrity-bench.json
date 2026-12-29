@@ -1,0 +1,16 @@
+{
+ "n": 2000,
+ "recall": {
+  "rank_mention_inversion": 1,
+  "rank_permutation": 1,
+  "mentions_bounds": 1,
+  "coord_swapped": 1,
+  "coord_null_island": 1,
+  "duplicate_place": 1,
+  "distance_distortion": 0.994,
+  "travel_speed_implausible": 1,
+  "mention_jump": 1,
+  "rank_jump_without_mentions": 1
+ },
+ "cleanFpr": 0
+}
