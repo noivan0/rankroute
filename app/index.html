@@ -27,7 +27,7 @@ async function render() {
     const dist = b.km === null ? "" : ` · ${formatDistance(b.km)}`;
     return `<div class="card${pick && b.name === pick.name ? " pick" : ""}"><span class="rank">${b.rank}위</span> ${escapeHtml(b.name)}
       ${pick && b.name === pick.name ? '<span class="badge">지금 갈 수 있는 1위</span>' : ""}
-      <small>AI ${b.of}곳 중 ${b.mentions}곳 추천 · ${state}${dist}</small>
+      <small>${b.of && b.mentions != null ? `AI ${b.of}곳 중 ${b.mentions}곳 추천 · ` : b.score != null ? `AI 추천 점수 ${Math.round(b.score)} · ` : ""}${state}${dist}</small>
       ${b.flags.length ? `<br><small>순위·거리 검증 필요: ${escapeHtml(b.flags.map(f => f.detail).join(" / "))}</small>` : ""}<br>
       <a href="${r.map}" target="_blank" rel="noopener">네이버지도에서 가까운 지점</a> ·
       <a href="${r.kakao}" target="_blank" rel="noopener">카카오맵</a></div>`;
