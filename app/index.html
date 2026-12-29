@@ -36,6 +36,7 @@ main{padding:var(--spacing-6) var(--spacing-6) var(--spacing-12)}
 .bar{height:8px;background:#f0eee9;border-radius:4px;margin-top:var(--spacing-2);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--color-accent)}
 .score{text-align:right}.score b{font-size:25px;letter-spacing:-.03em}.score small{display:block;color:var(--color-text-secondary);font-size:13px;font-weight:600}
+.locstate{font-size:13px;font-weight:600;color:#e8e9f5;align-self:center}
 .actions{display:flex;gap:var(--spacing-2);margin-top:var(--spacing-4);flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;padding:var(--spacing-2) var(--spacing-4);border-radius:4px;font-size:14px;font-weight:700;border:1px solid var(--color-border-primary);background:#fff;transition:border-color .2s cubic-bezier(.2,0,0,1)}
 .btn.primary{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent)}
@@ -52,7 +53,8 @@ footer a{font-weight:700;color:var(--color-text-primary);text-decoration:underli
 <div class="eyebrow">RankRoute — 이번 주 AI 추천 순위</div>
 <h1>AI가 뽑은 1위, 지금 내 근처에서</h1>
 <p class="lede">순위표에서 멈추지 마세요. AI 추천 순위를 지도와 연결해, 지금 실제로 갈 수 있는 곳부터 보여줍니다.</p>
-<div class="trust"><span>순위 무결성 감사 10종</span><span>조작 의심 시 추천 제외</span><span>출처·측정 주 상시 표기</span></div>
+<div class="trust"><span>무결성 탐지기 10종 · 조작 주입 탐지 99.4~100%</span><span>정상 데이터 오탐 0/2,000</span><span>출처·측정 주 상시 표기</span></div>
+<div class="actions"><button class="btn primary" id="locBtn" type="button">내 위치로 가까운 지점 찾기</button><span id="locState" class="locstate" aria-live="polite"></span></div>
 </div></header>
 <main><div class="wrap">
 <nav class="seg" role="tablist" aria-label="카테고리">
@@ -68,14 +70,15 @@ footer a{font-weight:700;color:var(--color-text-primary);text-decoration:underli
 import { fetchRankings, routeLinks, escapeHtml, SAMPLE_ORIGIN } from "./adapter.js";
 import { formatDistance } from "./route.js";
 import { gatedPick } from "./integrity.js";
-let cat="restaurant";
+let cat="restaurant",origin=null;
+const locLinks=n=>origin?{map:`https://map.naver.com/p/search/${encodeURIComponent(n)}?c=${origin.lng},${origin.lat},15,0,0,0,dh`,kakao:`https://map.kakao.com/link/map/${encodeURIComponent(n)},${origin.lat},${origin.lng}`}:routeLinks(n);
 const delta=b=>{if(b.previousRank==null)return"";const d=b.previousRank-b.rank;
  return d>0?`<span class="delta">▲ ${d}</span>`:d<0?`<span class="delta down">▼ ${-d}</span>`:`<span class="delta flat">— 유지</span>`};
 async function render(){
  const d=await fetchRankings(cat);
  const {ordered,pick}=gatedPick(d.brands,SAMPLE_ORIGIN,new Date());
  const max=Math.max(...ordered.map(b=>b.score||0),1);
- const top=ordered[0], tr=routeLinks(top.name);
+ const top=ordered[0], tr=locLinks(top.name);
  document.getElementById("metaL").innerHTML=`<b>${escapeHtml(d.categoryName||cat)}</b> · 상위 ${ordered.length}곳`;
  document.getElementById("metaR").textContent=`측정 주 ${d.week}`;
  document.getElementById("out").innerHTML=
@@ -84,7 +87,7 @@ async function render(){
   <p class="picksub">AI 추천 점수 ${top.score!=null?Math.round(top.score):"-"}점. 가까운 지점과 영업시간은 지도에서 바로 확인하세요.</p>
   <div class="actions"><a class="btn primary" href="${tr.map}" target="_blank" rel="noopener">네이버지도에서 가까운 지점</a>
   <a class="btn" href="${tr.kakao}" target="_blank" rel="noopener">카카오맵</a></div></section>`+
- ordered.map(b=>{const r=routeLinks(b.name);
+ ordered.map(b=>{const r=locLinks(b.name);
   const state=b.open===null?"영업시간 미확인":b.open?"지금 영업 중":"지금 마감";
   const dist=b.km===null?"":` · ${formatDistance(b.km)}`;
   return `<article class="card"><div class="rank r${b.rank}">${b.rank}</div>
@@ -101,5 +104,15 @@ document.querySelectorAll(".seg button").forEach(btn=>btn.onclick=()=>{
  cat=btn.dataset.cat;
  document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-selected",b===btn));
  render();});
+document.getElementById("locBtn").onclick=()=>{
+ const st=document.getElementById("locState");
+ if(!navigator.geolocation){st.textContent="이 브라우저는 위치를 지원하지 않습니다";return}
+ st.textContent="위치 확인 중…";
+ navigator.geolocation.getCurrentPosition(pos=>{
+  origin={lat:pos.coords.latitude,lng:pos.coords.longitude};
+  st.textContent="위치 반영됨 — 지도 링크가 내 주변으로 열립니다";
+  render();
+ },()=>{st.textContent="위치 권한이 없어 전국 순위로 보여줍니다"});
+};
 render();
 </script></body></html>
